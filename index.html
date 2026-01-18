@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <title>Escape Room: A Aventura da Água</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root{
+      --accent:#93c5fd;
+      --accent-2:#22c55e;
+      --muted:#64748b;
+      --ok:#22c55e;
+      --err:#fb7185;
+      --warn:#fbbf24;
+      --bg:#f5f3ff;
+      --ink:#0f172a;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at 20% 0%, #e0f2fe, #f5f3ff 55%, #e5e7eb 100%);
+      color:var(--ink);
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:stretch;
+      overflow-x:hidden;
+      position:relative;
+    }
+
+    /* FUNDO AURORA */
+    .star-field{
+      pointer-events:none;
+      position:fixed; inset:0; z-index:-3;
+      background-image:
+        radial-gradient(2px 2px at 10% 20%, rgba(148,163,184,0.35) 0, transparent 60%),
+        radial-gradient(1.5px 1.5px at 80% 30%, rgba(148,163,184,0.45) 0, transparent 55%),
+        radial-gradient(1.8px 1.8px at 30% 80%, rgba(148,163,184,0.35) 0, transparent 60%),
+        radial-gradient(1px 1px at 60% 60%, rgba(148,163,184,0.35) 0, transparent 55%);
+      opacity:0.55;
+      animation:starsDrift 60s linear infinite;
+    }
+    .space-layer{
+      pointer-events:none;
+      position:fixed; inset:0; z-index:-2;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(191,219,254,0.6), transparent 55%),
+        radial-gradient(circle at 80% 10%, rgba(221,214,254,0.5), transparent 60%);
+    }
+    .aurora-layer{
+      pointer-events:none;
+      position:fixed; inset:0; z-index:-1;
+      background:
+        linear-gradient(125deg, rgba(186,230,253,0.55), transparent 55%),
+        radial-gradient(circle at 70% 80%, rgba(221,214,254,0.6), transparent 60%);
+      mix-blend-mode:screen;
+      animation:auroraMove 18s ease-in-out infinite alternate;
+    }
+    @keyframes auroraMove{
+      0%{ transform:translateY(0) translateX(0); opacity:0.9; }
+      50%{ transform:translateY(-12px) translateX(-10px); opacity:1; }
+      100%{ transform:translateY(10px) translateX(12px); opacity:0.95; }
+    }
+    @keyframes starsDrift{ 0%{transform:translateY(0);} 100%{transform:translateY(40px);} }
+
+    #app{
+      width:100%;
+      max-width:1180px;
+      padding:16px;
+      margin:0 auto;
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+    }
+
+    header{
+      background:linear-gradient(135deg,rgba(239,246,255,0.96),rgba(248,250,252,0.98));
+      border-radius:20px;
+      padding:14px 18px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      border:1px solid #c7d2fe;
+      box-shadow:0 12px 30px rgba(148,163,184,0.4);
+      flex-wrap:wrap;
+    }
+    header h1{
+      margin:0;
+      font-size:1.6rem;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      color:#111827;
+    }
+    header p{
+      margin:2px 0 0;
+      font-size:0.9rem;
+      color:var(--muted);
+    }
+
+    .logo-emoji{
+      width:32px; height:32px;
+      display:inline-block;
+      filter:drop-shadow(0 0 6px rgba(59,130,246,0.7));
+    }
+    .logo-emoji svg{ width:32px; height:32px; display:block; }
+
+    .badge-row{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .badge{
+      padding:4px 10px;
+      border-radius:999px;
+      border:1px solid rgba(129,140,248,0.9);
+      background:rgba(239,246,255,0.96);
+      font-size:0.82rem;
+      color:#4f46e5;
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      white-space:nowrap;
+      box-shadow:0 0 12px rgba(191,219,254,0.6);
+    }
+
+    .btn{
+      border:none;
+      border-radius:999px;
+      padding:7px 13px;
+      font-size:0.9rem;
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      cursor:pointer;
+      background:var(--accent);
+      color:#0b1120;
+      box-shadow:0 0 18px rgba(147,197,253,0.9);
+      transition:background 0.12s ease,transform 0.1s ease,box-shadow 0.12s ease;
+    }
+    .btn:hover{
+      background:#60a5fa;
+      transform:translateY(-1px) scale(1.02);
+      box-shadow:0 0 24px rgba(96,165,250,0.9);
+    }
+    .btn.secondary{
+      background:#eef2ff;
+      color:#1f2937;
+      box-shadow:none;
+      border:1px solid #c7d2fe;
+    }
+    .btn.secondary:hover{
+      background:#e0e7ff;
+      color:#111827;
+      box-shadow:0 0 12px rgba(129,140,248,0.4);
+    }
+    .btn.small{ font-size:0.8rem; padding:4px 9px; }
+
+    main{
+      background:rgba(255,255,255,0.98);
+      border-radius:20px;
+      border:1px solid #e5e7eb;
+      padding:14px;
+      box-shadow:0 16px 32px rgba(148,163,184,0.4);
+    }
+
+    .escape-layout{
+      display:grid;
+      grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+      gap:16px;
+    }
+    @media(max-width:900px){ .escape-layout{ grid-template-columns:1fr; } }
+
+    /* HERO */
+    .hero{
+      background:radial-gradient(circle at top,#e0f2fe,#eef2ff);
+      border-radius:18px;
+      padding:14px;
+      border:1px solid #bfdbfe;
+      position:relative;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+      margin-bottom:12px;
+    }
+    .hero::before{
+      content:"";
+      position:absolute; inset:-40%;
+      background:radial-gradient(circle at 20% 0%,rgba(191,219,254,0.6),transparent 60%);
+      opacity:0.7;
+      pointer-events:none;
+    }
+    .hero-top{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+      flex-wrap:wrap;
+      position:relative; z-index:1;
+    }
+    .hero-text{ flex:1 1 240px; }
+    .hero-text h2{ margin:0; font-size:1.55rem; color:#0f172a; }
+    .hero-text p{ margin:4px 0 0; font-size:0.9rem; color:var(--muted); }
+
+    .hero-robot-wrap{
+      width:210px; height:210px;
+      position:relative;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-shrink:0;
+    }
+    .hero-glow{
+      position:absolute;
+      width:170%; height:170%;
+      border-radius:999px;
+      background:radial-gradient(circle,#93c5fd,transparent 60%);
+      opacity:0.4;
+      filter:blur(16px);
+      animation:heroGlow 5s ease-in-out infinite alternate;
+    }
+    .hero-robot{
+      width:170px; height:170px;
+      position:relative; z-index:1;
+      animation:float 3.3s ease-in-out infinite;
+      transition:transform 0.18s ease, filter 0.18s ease;
+    }
+    .hero-robot svg{ width:170px; height:170px; display:block; }
+    .hero-robot:hover{
+      transform:translateY(-8px) scale(1.04);
+      filter:drop-shadow(0 0 24px rgba(96,165,250,1));
+    }
+    @keyframes float{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-8px);} }
+    @keyframes heroGlow{ 0%{opacity:0.35; transform:scale(1);} 100%{opacity:0.7; transform:scale(1.1);} }
+
+    .hero-bottom{
+      font-size:0.85rem;
+      color:var(--muted);
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      align-items:center;
+      justify-content:space-between;
+      position:relative; z-index:1;
+    }
+    .pill{
+      padding:3px 10px;
+      border-radius:999px;
+      border:1px solid rgba(148,163,254,0.9);
+      font-size:0.78rem;
+      color:#374151;
+      background:rgba(248,250,252,0.96);
+      backdrop-filter:blur(12px);
+    }
+
+    .progress-row{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-top:8px;
+      font-size:0.85rem;
+      color:var(--muted);
+      flex-wrap:wrap;
+      gap:6px;
+    }
+    .progress-bar{
+      width:100%;
+      height:8px;
+      border-radius:999px;
+      background:#e5e7eb;
+      overflow:hidden;
+      margin-top:4px;
+    }
+    .progress-inner{
+      width:0%;
+      height:100%;
+      background:linear-gradient(to right,#4f46e5,#22c55e);
+      transition:width 0.25s ease;
+    }
+
+    /* MAPA */
+    .map-card{
+      background:rgba(255,255,255,0.96);
+      border-radius:16px;
+      border:1px solid #dbeafe;
+      padding:10px 12px;
+      box-shadow:0 8px 20px rgba(148,163,184,0.4);
+    }
+    .map-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:6px;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .map-header h3{
+      margin:0;
+      font-size:1.05rem;
+      color:#111827;
+      display:flex;
+      align-items:center;
+      gap:6px;
+    }
+    .map-sub{
+      font-size:0.85rem;
+      color:var(--muted);
+      margin:0;
+    }
+    .chips-row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:4px;
+      align-items:center;
+    }
+    .chip{
+      border-radius:999px;
+      border:1px solid #e5e7eb;
+      padding:2px 6px;
+      font-size:0.78rem;
+      background:#f9fafb;
+      display:inline-flex;
+      align-items:center;
+      gap:3px;
+    }
+
+    #robot-controls{ margin-top:6px; margin-bottom:6px; }
+
+    .doors-grid{
+      display:grid;
+      grid-template-columns:repeat(4, minmax(0,1fr));
+      gap:8px;
+      margin-top:8px;
+    }
+    @media(max-width:520px){ .doors-grid{ grid-template-columns:repeat(2, minmax(0,1fr)); } }
+
+    .door-card{
+      position:relative;
+      background:radial-gradient(circle at top left,rgba(191,219,254,0.9),rgba(255,255,255,0.96));
+      border-radius:14px;
+      padding:8px 9px;
+      border:1px solid #bfdbfe;
+      cursor:pointer;
+      transition:transform 0.15s ease,box-shadow 0.15s ease,border-color 0.15s ease;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      gap:3px;
+      min-height:96px;
+    }
+    .door-card::after{
+      content:"";
+      position:absolute;
+      width:120px; height:120px;
+      border-radius:999px;
+      background:radial-gradient(circle,rgba(191,219,254,0.6),transparent 70%);
+      right:-35px; top:-35px;
+      opacity:0.7;
+      pointer-events:none;
+    }
+    .door-card:hover{
+      transform:translateY(-1px) scale(1.01);
+      box-shadow:0 10px 26px rgba(191,219,254,0.9);
+      border-color:rgba(129,140,248,0.95);
+    }
+    .door-title{
+      font-size:0.9rem;
+      font-weight:600;
+      color:#111827;
+      display:flex;
+      align-items:center;
+      gap:6px;
+    }
+    .door-info{
+      font-size:0.78rem;
+      color:var(--muted);
+      line-height:1.2;
+    }
+    .door-status{
+      font-size:0.78rem;
+      display:flex;
+      align-items:center;
+      gap:4px;
+      margin-top:4px;
+      flex-wrap:wrap;
+    }
+    .door-card.locked{
+      opacity:0.55;
+      cursor:default;
+      box-shadow:none;
+    }
+    .door-card.locked:hover{
+      transform:none;
+      box-shadow:none;
+      border-color:#bfdbfe;
+    }
+    .door-card.completed{
+      border-color:#22c55e;
+      box-shadow:0 0 18px rgba(74,222,128,0.7);
+    }
+    .door-card.completed::after{
+      background:radial-gradient(circle,rgba(74,222,128,0.45),transparent 70%);
+    }
+    .door-status .lock{ color:#ef4444; }
+    .door-status .open{ color:#16a34a; }
+
+    .door-robot-marker{
+      position:absolute;
+      right:4px; bottom:4px;
+      width:38px; height:38px;
+      pointer-events:none;
+      filter:drop-shadow(0 0 6px rgba(59,130,246,0.9));
+      animation:robotWalk 0.45s ease-out;
+    }
+    .door-robot-marker svg{ width:38px; height:38px; display:block; }
+    @keyframes robotWalk{
+      0%{ transform:translateY(-6px) scale(0.9); opacity:0; }
+      60%{ transform:translateY(-2px) scale(1.05); opacity:1; }
+      100%{ transform:translateY(0) scale(1); opacity:1; }
+    }
+
+    /* PAINEL */
+    .mission-panel{
+      background:radial-gradient(circle at top,#eff6ff,#ffffff);
+      border-radius:18px;
+      padding:12px;
+      border:1px solid #dbeafe;
+      box-shadow:0 12px 26px rgba(148,163,184,0.5);
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      min-height:380px;
+    }
+    .mission-title{
+      font-size:1.1rem;
+      font-weight:700;
+      color:#111827;
+      display:flex;
+      align-items:center;
+      gap:6px;
+    }
+    .mission-topic{ font-size:0.85rem; color:var(--muted); }
+
+    .mission-robot-bubble{
+      display:flex;
+      align-items:flex-start;
+      gap:8px;
+      margin-top:2px;
+    }
+    .mission-robot-icon{
+      width:48px; height:48px;
+      border-radius:999px;
+      background:#eff6ff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:0 0 12px rgba(147,197,253,0.7);
+      flex-shrink:0;
+    }
+    .mission-robot-icon svg{ width:40px; height:40px; }
+
+    .speech{
+      background:#ffffff;
+      border-radius:14px;
+      border:1px solid #e5e7eb;
+      padding:8px 10px;
+      font-size:0.86rem;
+      color:#4b5563;
+      line-height:1.25;
+    }
+
+    .mission-content{
+      margin-top:4px;
+      background:#ffffff;
+      border-radius:14px;
+      border:1px solid #e5e7eb;
+      padding:10px;
+    }
+
+    .mission-feedback{
+      min-height:24px;
+      font-size:0.88rem;
+      margin-top:4px;
+    }
+    .mission-feedback.ok{ color:var(--ok); }
+    .mission-feedback.err{ color:var(--err); }
+    .mission-feedback.info{ color:var(--muted); }
+
+    .mission-footer{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      font-size:0.82rem;
+      color:var(--muted);
+      flex-wrap:wrap;
+      gap:6px;
+      margin-top:6px;
+    }
+
+    /* FORMS */
+    .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .field{ width:100%; margin-top:8px; display:flex; flex-direction:column; gap:6px; }
+    label.small{ font-size:0.82rem; color:var(--muted); }
+
+    input[type="text"], input[type="number"], select{
+      width:100%;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid #e5e7eb;
+      background:#f9fafb;
+      color:#111827;
+      outline:none;
+      font:inherit;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus{
+      border-color:#93c5fd;
+      box-shadow:0 0 0 4px rgba(147,197,253,0.35);
+    }
+
+    .choice{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      padding:8px 10px;
+      border:1px solid #e5e7eb;
+      border-radius:14px;
+      background:#f9fafb;
+      cursor:pointer;
+      transition:transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+      user-select:none;
+    }
+    .choice:hover{
+      background:#e0f2fe;
+      border-color:#bfdbfe;
+      transform:translateY(-1px);
+    }
+    .choice input{ transform:translateY(2px); }
+
+    .mini{ font-size:0.82rem; color:var(--muted); line-height:1.25; }
+
+    .msgbox{
+      border-radius:14px;
+      border:1px solid #e5e7eb;
+      background:#ffffff;
+      padding:8px 10px;
+      margin-top:8px;
+      line-height:1.25;
+    }
+    .msgbox.ok{ border-color:rgba(34,197,94,0.6); background:rgba(34,197,94,0.06); }
+    .msgbox.err{ border-color:rgba(251,113,133,0.6); background:rgba(251,113,133,0.06); }
+    .msgbox.warn{ border-color:rgba(251,191,36,0.6); background:rgba(251,191,36,0.08); }
+
+    /* POPUP FINAL */
+    .popup{
+      position:fixed; inset:0;
+      display:flex; align-items:center; justify-content:center;
+      pointer-events:none; opacity:0;
+      transition:opacity 0.25s ease;
+      z-index:20; padding:14px;
+    }
+    .popup.visible{ opacity:1; pointer-events:auto; }
+    .popup-inner{
+      background:#ffffff;
+      border-radius:18px;
+      padding:14px 16px;
+      border:1px solid #e5e7eb;
+      box-shadow:0 18px 40px rgba(148,163,184,0.7);
+      text-align:center;
+      max-width:460px; width:100%;
+    }
+    .popup-inner h3{ margin:0 0 6px; color:#111827; font-size:1.2rem; }
+    .popup-inner p{ margin:6px 0; font-size:0.92rem; color:var(--muted); line-height:1.25; }
+    .popup-stars{ font-size:1.55rem; margin:6px 0; }
+
+    /* DANÇA */
+    .robot-dance{ animation:robotDance 0.9s ease; }
+    @keyframes robotDance{
+      0%{transform:rotate(0deg) scale(1);}
+      15%{transform:rotate(-8deg) scale(1.05);}
+      30%{transform:rotate(8deg) scale(1.05);}
+      45%{transform:rotate(-8deg) scale(1.07);}
+      60%{transform:rotate(8deg) scale(1.07);}
+      80%{transform:rotate(0deg) scale(1.03);}
+      100%{transform:rotate(0deg) scale(1);}
+    }
+
+    /* PISCAR */
+    .robot-eyelid{ transform-origin:40px 23px; animation:blink 5s ease-in-out infinite; }
+    @keyframes blink{ 0%,92%,100%{ transform:scaleY(0); } 95%{ transform:scaleY(1); } }
+
+    /* TIMER ALERTA */
+    .danger{ color: #ef4444 !important; }
+    .kpi-strong{ font-weight:800; color:#111827; }
+
+    @media (max-width:600px){
+      header h1{ font-size:1.25rem; }
+      .hero-robot-wrap{ width:170px; height:170px; }
+      .hero-robot svg{ width:150px; height:150px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="star-field"></div>
+  <div class="space-layer"></div>
+  <div class="aurora-layer"></div>
+
+  <div id="app">
+    <header>
+      <div>
+        <h1><span class="logo-emoji" id="logo-robot"></span> Escape Room: A Aventura da Água</h1>
+        <p>Com a Professora <strong>Vanda Várzea</strong> e o Guardião da Água <strong>VanBerto´s</strong></p>
+      </div>
+      <div class="badge-row">
+        <div class="badge">💧 Água · <span id="doors-total">—</span> portas</div>
+        <button class="btn secondary small" id="btn-hint">💡 Pista</button>
+        <button class="btn secondary small" id="btn-mute">🔊 Som</button>
+        <button class="btn secondary small" id="btn-restart">🔁 Recomeçar</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="escape-layout">
+        <!-- ESQUERDA -->
+        <div>
+          <section class="hero">
+            <div class="hero-top">
+              <div class="hero-text">
+                <h2>Missão: Salvar a Fonte da Escola</h2>
+                <p>
+                  Para desbloquear a fonte e proteger este recurso, tens de abrir as
+                  <strong id="doors-total-hero">—</strong> portas. Em cada sala, resolves um desafio sobre
+                  poupança de água, consumo e o ciclo da água.
+                </p>
+              </div>
+              <div class="hero-robot-wrap">
+                <div class="hero-glow"></div>
+                <div class="hero-robot" id="hero-robot"></div>
+              </div>
+            </div>
+            <div class="hero-bottom">
+              <span class="pill">💡 Dica: lê com atenção e pensa no que ajuda a poupar água.</span>
+              <span class="pill">🏆 Objectivo: abrir todas as portas e desbloquear a fonte.</span>
+            </div>
+
+            <div class="progress-row">
+              <span>Portas abertas: <strong id="doors-open-text">0 / 0</strong></span>
+              <span>Pontos: <strong id="score-text">0</strong> ⭐</span>
+              <span>Tentativas: <strong id="tries-text">0</strong> 🔁</span>
+              <span>Tempo: <strong id="time-text">10:00</strong> ⏱️</span>
+            </div>
+            <div class="progress-bar" aria-label="Progresso">
+              <div class="progress-inner" id="progress-inner"></div>
+            </div>
+            <div id="bonus-hint" class="mini" style="margin-top:6px;">
+              Bónus de tempo: termina com tempo a sobrar para ganhar ⭐ extra!
+            </div>
+          </section>
+
+          <section class="map-card">
+            <div class="map-header">
+              <div>
+                <h3>Mapa das Portas da Água</h3>
+                <p class="map-sub">Abre as portas pela ordem. Cada sala concluída desbloqueia a seguinte.</p>
+              </div>
+              <div class="chips-row">
+                <span class="chip"><span>🔒</span> Fechada</span>
+                <span class="chip"><span>🔓</span> Desbloqueada</span>
+                <span class="chip"><span>⭐</span> Concluída</span>
+              </div>
+            </div>
+
+            <div class="chips-row" id="robot-controls">
+              <button class="btn secondary small" id="btn-prev-door">⬅️ Porta anterior</button>
+              <button class="btn secondary small" id="btn-next-door">➡️ Porta seguinte</button>
+            </div>
+
+            <div class="doors-grid" id="doors-grid"></div>
+          </section>
+        </div>
+
+        <!-- DIREITA -->
+        <section class="mission-panel" id="mission-panel">
+          <div>
+            <div class="mission-title" id="mission-title">Escolhe uma porta desbloqueada</div>
+            <div class="mission-topic" id="mission-topic">Começa na Porta 1.</div>
+          </div>
+
+          <div class="mission-robot-bubble">
+            <div class="mission-robot-icon" id="mission-robot-icon"></div>
+            <div class="speech" id="mission-speech">
+              Olá! Eu sou o ÁguaBot 🤖.
+              <br>Vamos salvar a fonte da escola! 💧
+            </div>
+          </div>
+
+          <div class="mission-content" id="mission-content">
+            <div class="mini">Aqui aparece o desafio da porta escolhida.</div>
+          </div>
+
+          <div class="mission-feedback info" id="mission-feedback"></div>
+
+          <div class="mission-footer">
+            <div>Porta actual: <strong id="current-door-label">—</strong></div>
+            <div class="chips-row">
+              <span class="chip"><span>👁️</span> Lê com atenção</span>
+              <span class="chip"><span>🧠</span> Pensa antes de clicar</span>
+              <span class="chip"><span>🔁</span> Tenta de novo</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- POPUP FINAL -->
+  <div class="popup" id="popup-final">
+    <div class="popup-inner">
+      <h3>🎉 Fonte Desbloqueada!</h3>
+      <div class="popup-stars">💧🌟💧</div>
+      <p id="final-text">Conseguiste abrir todas as portas e salvar a fonte da escola.</p>
+      <p id="final-kpis" style="margin-top:6px;"></p>
+
+      <div class="row" style="justify-content:center; margin-top:10px;">
+        <button class="btn small" id="btn-teacher">👩‍🏫 Modo professor</button>
+        <button class="btn secondary small" id="btn-final-close">Fechar</button>
+      </div>
+
+      <div id="teacher-box" class="msgbox warn" style="display:none; text-align:left; margin-top:10px;">
+        <strong>Respostas (resumo):</strong><br>
+        1: marcar 1 e 3, código <b>213</b><br>
+        2: marcar 1, 3 e 5<br>
+        3: Evaporação → Condensação → Precipitação → Infiltração<br>
+        4: <b>IMPORTANTE</b><br>
+        5: consumo (ex.) 30 L / 1,5 L / 9 L → escolher o menor (9 L) = opção C<br>
+        6: opção correcta: “Avisar um adulto e fechar a torneira/stop a fuga”<br>
+        7: “Água potável” (anagrama)<br>
+        8: 3 boas práticas (resposta livre) – exemplos: fechar torneira, duche curto, reutilizar água, reparar fugas
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP TEMPO ESGOTADO -->
+  <div class="popup" id="popup-timeup">
+    <div class="popup-inner">
+      <h3>⏱️ Tempo esgotado!</h3>
+      <div class="popup-stars">💧😅💧</div>
+      <p>
+        O tempo acabou. Queres tentar outra vez?<br>
+        Dica: usa a pista e avança porta a porta.
+      </p>
+      <div class="row" style="justify-content:center; margin-top:10px;">
+        <button class="btn" id="btn-timeup-restart">🔁 Recomeçar</button>
+        <button class="btn secondary" id="btn-timeup-close">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SONS (opcionais) -->
+  <audio id="soundCorrect" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+  <audio id="soundWrong"   src="https://actions.google.com/sounds/v1/cartoon/boing.ogg"></audio>
+  <audio id="soundDoor"    src="https://actions.google.com/sounds/v1/cartoon/musical_button.ogg"></audio>
+
+  <script>
+  document.addEventListener("DOMContentLoaded", function(){
+
+    /* ROBÔ SVG (CORRIGIDO: gota AO LADO, fora do corpo) */
+    const ROBOT_SVG = `
+<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e5f2ff"/>
+      <stop offset="100%" stop-color="#bfdbfe"/>
+    </linearGradient>
+    <linearGradient id="visorGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="40" cy="40" r="32" fill="rgba(148,163,184,0.18)"/>
+  <rect x="18" y="30" width="44" height="32" rx="14"
+        fill="url(#bodyGrad)" stroke="#e5e7eb" stroke-width="2"/>
+  <circle cx="40" cy="46" r="7" fill="#9ca3af"/>
+
+  <rect x="22" y="10" width="36" height="26" rx="13"
+        fill="url(#bodyGrad)" stroke="#e5e7eb" stroke-width="2"/>
+  <rect x="26" y="15" width="28" height="16" rx="8"
+        fill="url(#visorGrad)" stroke="#e0f2fe" stroke-width="1.5"/>
+
+  <circle cx="33" cy="23" r="2.5" fill="#0f172a"/>
+  <circle cx="47" cy="23" r="2.5" fill="#0f172a"/>
+  <circle cx="33" cy="23" r="1" fill="#e0f2fe"/>
+  <circle cx="47" cy="23" r="1" fill="#e0f2fe"/>
+
+  <rect class="robot-eyelid" x="26" y="15" width="28" height="16" rx="8"
+        fill="#e5f2ff" opacity="0.9"/>
+
+  <line x1="40" y1="10" x2="40" y2="4" stroke="#38bdf8" stroke-width="2"/>
+  <circle cx="40" cy="3" r="2.5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1"/>
+
+  <rect x="12" y="34" width="6" height="20" rx="3" fill="#e5e7eb"/>
+  <rect x="62" y="34" width="6" height="20" rx="3" fill="#e5e7eb"/>
+
+  <rect x="22" y="58" width="12" height="8" rx="3" fill="#1f2937"/>
+  <rect x="46" y="58" width="12" height="8" rx="3" fill="#1f2937"/>
+  <circle cx="28" cy="62" r="2" fill="#9ca3af"/>
+  <circle cx="52" cy="62" r="2" fill="#9ca3af"/>
+
+  <!-- ✅ GOTA COMPANHEIRA AO LADO (fora do corpo, sem "lágrima") -->
+  <g transform="translate(70 34)">
+    <path d="M0 6c0 4-3 7-7 7s-7-3-7-7c0-5 7-14 7-14s7 9 7 14z"
+          fill="rgba(56,189,248,0.9)" stroke="rgba(56,189,248,0.65)" stroke-width="1"/>
+    <circle cx="-9.5" cy="8" r="1.2" fill="#e0f2fe" opacity="0.9"/>
+  </g>
+</svg>
+`;
+
+    const logoRobotEl = document.getElementById("logo-robot");
+    const heroRobotEl = document.getElementById("hero-robot");
+    const missionRobotIconEl = document.getElementById("mission-robot-icon");
+
+    if (logoRobotEl) logoRobotEl.innerHTML = ROBOT_SVG;
+    if (heroRobotEl) heroRobotEl.innerHTML = ROBOT_SVG;
+    if (missionRobotIconEl) missionRobotIconEl.innerHTML = ROBOT_SVG;
+
+    /* util */
+    function normalize(str){
+      return (str || "")
+        .toString()
+        .trim()
+        .toUpperCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+    function pad2(n){ return n < 10 ? ("0"+n) : (""+n); }
+    function formatTime(s){
+      s = Math.max(0, Math.floor(s));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return pad2(m) + ":" + pad2(r);
+    }
+
+    function dance(){
+      const hero = document.querySelector(".hero-robot");
+      if (hero){
+        hero.classList.add("robot-dance");
+        setTimeout(()=>hero.classList.remove("robot-dance"), 900);
+      }
+      if (missionRobotIconEl){
+        missionRobotIconEl.classList.add("robot-dance");
+        setTimeout(()=>missionRobotIconEl.classList.remove("robot-dance"), 900);
+      }
+    }
+
+    /* Áudio */
+    const soundCorrect = document.getElementById("soundCorrect");
+    const soundWrong   = document.getElementById("soundWrong");
+    const soundDoor    = document.getElementById("soundDoor");
+    let isMuted = false;
+    let audioUnlocked = false;
+
+    function playSound(audio){
+      if (!audio || isMuted) return;
+      try{
+        audio.pause(); audio.currentTime = 0; audio.play();
+      }catch(e){}
+    }
+
+    document.addEventListener("click", () => {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      try{
+        soundCorrect.volume = 0;
+        soundCorrect.play().then(()=>{
+          soundCorrect.pause(); soundCorrect.currentTime = 0; soundCorrect.volume = 1;
+        }).catch(()=>{});
+      }catch(e){}
+    }, { once:true });
+
+    /* DESAFIOS (8 portas) */
+    const HINTS = [
+      "Porta 1: marca só as frases verdadeiras e depois cria o código (2 + números das frases certas).",
+      "Porta 2: escolhe apenas acções que poupam água.",
+      "Porta 3: ordem do ciclo da água: evapora → condensa → chove → infiltra.",
+      "Porta 4: as letras formam uma palavra que descreve a água.",
+      "Porta 5: calcula os litros (minutos × litros por minuto) e escolhe o menor consumo.",
+      "Porta 6: se houver fuga, a melhor atitude é avisar um adulto e fechar a água.",
+      "Porta 7: anagrama sobre água segura para beber.",
+      "Porta 8: escreve 3 boas práticas para poupar água."
+    ];
+
+    const doors = [
+      { id:1, icon:"🧩", title:"Porta 1 · O Código das Verdades", topic:"Verdadeiro/Falso + código", points:10 },
+      { id:2, icon:"🚿", title:"Porta 2 · Poupar ou Desperdiçar", topic:"Selecciona as boas acções", points:10 },
+      { id:3, icon:"☁️", title:"Porta 3 · O Ciclo da Água", topic:"Ordem correcta", points:10 },
+      { id:4, icon:"🔤", title:"Porta 4 · Palavra Secreta", topic:"Anagrama", points:20 },
+
+      { id:5, icon:"🧮", title:"Porta 5 · Conta o Consumo", topic:"Cálculo simples de litros", points:15 },
+      { id:6, icon:"🛠️", title:"Porta 6 · Fuga de Água!", topic:"Decisão correcta", points:10 },
+      { id:7, icon:"💧", title:"Porta 7 · Água para Beber", topic:"Anagrama (água potável)", points:10 },
+      { id:8, icon:"✅", title:"Porta 8 · Promessa da Água", topic:"Resposta livre (3 boas práticas)", points:15 }
+    ];
+
+    const TOTAL_DOORS = doors.length;
+
+    /* Estado */
+    const state = {
+      unlockedIndex: 0,
+      currentIndex: null,
+      robotDoorIndex: 0,
+      score: 0,
+      completed: Array(TOTAL_DOORS).fill(false),
+
+      triesTotal: 0,
+      triesPerDoor: Array(TOTAL_DOORS).fill(0),
+
+      hintsUsed: 0,
+
+      // temporizador
+      timeTotalSec: 10 * 60,
+      timeLeftSec: 10 * 60,
+      timerId: null,
+      timeUp: false
+    };
+
+    /* UI */
+    const doorsGridEl = document.getElementById("doors-grid");
+    const missionTitleEl = document.getElementById("mission-title");
+    const missionTopicEl = document.getElementById("mission-topic");
+    const missionSpeechEl = document.getElementById("mission-speech");
+    const missionContentEl = document.getElementById("mission-content");
+    const missionFeedbackEl = document.getElementById("mission-feedback");
+    const doorsOpenTextEl = document.getElementById("doors-open-text");
+    const scoreTextEl = document.getElementById("score-text");
+    const triesTextEl = document.getElementById("tries-text");
+    const timeTextEl = document.getElementById("time-text");
+    const progressInnerEl = document.getElementById("progress-inner");
+    const currentDoorLabelEl = document.getElementById("current-door-label");
+
+    const doorsTotalEl = document.getElementById("doors-total");
+    const doorsTotalHeroEl = document.getElementById("doors-total-hero");
+
+    const popupFinalEl = document.getElementById("popup-final");
+    const finalTextEl = document.getElementById("final-text");
+    const finalKpisEl = document.getElementById("final-kpis");
+
+    const popupTimeUpEl = document.getElementById("popup-timeup");
+    const btnTimeUpRestart = document.getElementById("btn-timeup-restart");
+    const btnTimeUpClose = document.getElementById("btn-timeup-close");
+
+    const btnHint = document.getElementById("btn-hint");
+    const btnMute = document.getElementById("btn-mute");
+    const btnRestart = document.getElementById("btn-restart");
+    const btnPrevDoor = document.getElementById("btn-prev-door");
+    const btnNextDoor = document.getElementById("btn-next-door");
+    const btnFinalClose = document.getElementById("btn-final-close");
+    const btnTeacher = document.getElementById("btn-teacher");
+    const teacherBox = document.getElementById("teacher-box");
+
+    doorsTotalEl.textContent = TOTAL_DOORS;
+    doorsTotalHeroEl.textContent = TOTAL_DOORS;
+
+    function setFeedback(kind, text){
+      missionFeedbackEl.className = "mission-feedback " + (kind || "info");
+      missionFeedbackEl.textContent = text || "";
+    }
+
+    function updateProgressUI(){
+      const opened = state.completed.filter(Boolean).length;
+      doorsOpenTextEl.textContent = opened + " / " + TOTAL_DOORS;
+      scoreTextEl.textContent = state.score;
+      triesTextEl.textContent = state.triesTotal;
+      progressInnerEl.style.width = ((opened / TOTAL_DOORS) * 100) + "%";
+
+      timeTextEl.textContent = formatTime(state.timeLeftSec);
+      if (state.timeLeftSec <= 60){
+        timeTextEl.classList.add("danger");
+      } else {
+        timeTextEl.classList.remove("danger");
+      }
+    }
+
+    function startTimer(){
+      stopTimer();
+      state.timeUp = false;
+      state.timerId = setInterval(() => {
+        if (state.timeUp) return;
+        state.timeLeftSec -= 1;
+        if (state.timeLeftSec <= 0){
+          state.timeLeftSec = 0;
+          state.timeUp = true;
+          updateProgressUI();
+          popupTimeUpEl.classList.add("visible");
+          stopTimer();
+          playSound(soundWrong);
+          return;
+        }
+        updateProgressUI();
+      }, 1000);
+    }
+
+    function stopTimer(){
+      if (state.timerId){
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function addTry(index){
+      state.triesTotal += 1;
+      if (typeof index === "number" && index >= 0){
+        state.triesPerDoor[index] += 1;
+      }
+      updateProgressUI();
+    }
+
+    function computeTimeBonus(){
+      const ratio = state.timeLeftSec / state.timeTotalSec; // 0..1
+      const bonus = Math.round(20 * Math.max(0, Math.min(1, ratio)));
+      return bonus;
+    }
+
+    function renderDoors(){
+      doorsGridEl.innerHTML = "";
+      doors.forEach((d, idx) => {
+        const card = document.createElement("div");
+        card.className = "door-card";
+
+        const isLocked = (idx > state.unlockedIndex) && !state.completed[idx];
+        if (isLocked) card.classList.add("locked");
+        if (state.completed[idx]) card.classList.add("completed");
+
+        const title = document.createElement("div");
+        title.className = "door-title";
+        title.innerHTML = `<span>${d.icon}</span><span>Porta ${d.id}</span>`;
+
+        const info = document.createElement("div");
+        info.className = "door-info";
+        info.textContent = d.topic;
+
+        const status = document.createElement("div");
+        status.className = "door-status";
+        if (state.completed[idx]){
+          status.innerHTML = `<span class="open">🔓 Aberta</span><span>✔ Concluída</span>`;
+        } else if (idx <= state.unlockedIndex){
+          status.innerHTML = `<span class="open">🔓 Desbloqueada</span><span>Clica para entrar</span>`;
+        } else {
+          status.innerHTML = `<span class="lock">🔒 Fechada</span><span>Abre as anteriores</span>`;
+        }
+
+        card.appendChild(title);
+        card.appendChild(info);
+        card.appendChild(status);
+
+        if (idx === state.robotDoorIndex){
+          const marker = document.createElement("div");
+          marker.className = "door-robot-marker";
+          marker.innerHTML = ROBOT_SVG;
+          card.appendChild(marker);
+        }
+
+        if (!isLocked || state.completed[idx]){
+          card.addEventListener("click", () => selectDoor(idx));
+        }
+
+        doorsGridEl.appendChild(card);
+      });
+    }
+
+    function selectDoor(index){
+      if (state.timeUp) return;
+
+      const isLocked = (index > state.unlockedIndex) && !state.completed[index];
+      if (isLocked) return;
+
+      state.currentIndex = index;
+      state.robotDoorIndex = index;
+
+      const d = doors[index];
+      missionTitleEl.textContent = d.title + " " + d.icon;
+      missionTopicEl.textContent =
+        d.topic + " · Pontos: " + d.points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[index];
+
+      missionSpeechEl.textContent = "Porta " + d.id + ": " + (d.id <= 4 ? "Vamos continuar!" : "Desafio extra! 💪");
+      currentDoorLabelEl.textContent = "Porta " + d.id;
+
+      setFeedback("info", "");
+      renderDoors();
+      renderDoorContent(index);
+      playSound(soundDoor);
+    }
+
+    function moveRobot(delta){
+      if (state.timeUp) return;
+
+      let maxReachable = 0;
+      for (let i = 0; i < TOTAL_DOORS; i++){
+        if (i <= state.unlockedIndex || state.completed[i]) maxReachable = i;
+      }
+      let target = state.robotDoorIndex + delta;
+      if (target < 0) target = 0;
+      if (target > maxReachable) target = maxReachable;
+      selectDoor(target);
+    }
+
+    function completeDoor(index){
+      if (state.completed[index]) return;
+
+      state.completed[index] = true;
+      state.score += doors[index].points;
+
+      if (index === state.unlockedIndex && index < TOTAL_DOORS - 1){
+        state.unlockedIndex++;
+      }
+
+      updateProgressUI();
+      renderDoors();
+
+      dance();
+      playSound(soundCorrect);
+      setTimeout(() => playSound(soundDoor), 150);
+
+      if (state.completed.every(Boolean)){
+        const bonus = computeTimeBonus();
+        state.score += bonus;
+        updateProgressUI();
+
+        stopTimer();
+
+        setTimeout(() => {
+          finalTextEl.innerHTML = `Conseguiste abrir as ${TOTAL_DOORS} portas e salvar a fonte da escola!`;
+          finalKpisEl.innerHTML =
+            `<span class="kpi-strong">Pontos:</span> ${state.score} ⭐ (bónus tempo: +${bonus})<br>
+             <span class="kpi-strong">Tempo restante:</span> ${formatTime(state.timeLeftSec)}<br>
+             <span class="kpi-strong">Tentativas:</span> ${state.triesTotal} 🔁`;
+          popupFinalEl.classList.add("visible");
+        }, 650);
+      }
+    }
+
+    function renderDoorContent(index){
+      if (index === 0) return door1();
+      if (index === 1) return door2();
+      if (index === 2) return door3();
+      if (index === 3) return door4();
+      if (index === 4) return door5();
+      if (index === 5) return door6();
+      if (index === 6) return door7();
+      if (index === 7) return door8();
+    }
+
+    function door1(){
+      missionContentEl.innerHTML = `
+        <div class="mini">
+          <b>Instruções:</b> marca as frases verdadeiras. Depois escreve o <b>código de 3 números</b>:
+          (número de frases verdadeiras e os números das frases verdadeiras por ordem).
+        </div>
+
+        <div class="field">
+          <label class="choice"><input type="checkbox" id="d1_q1" /> <div><b>1.</b> A água é essencial para todos os seres vivos.</div></label>
+          <label class="choice"><input type="checkbox" id="d1_q2" /> <div><b>2.</b> Podemos gastar água à vontade porque ela nunca acaba.</div></label>
+          <label class="choice"><input type="checkbox" id="d1_q3" /> <div><b>3.</b> Fechar a torneira enquanto lavamos os dentes ajuda a poupar água.</div></label>
+        </div>
+
+        <div class="field">
+          <label class="small" for="d1_code">Escreve o código</label>
+          <div class="row">
+            <input id="d1_code" inputmode="numeric" placeholder="Ex: 213" />
+            <button class="btn" id="d1_check">Abrir porta</button>
+          </div>
+          <div id="d1_msg"></div>
+        </div>
+      `;
+
+      const btn = document.getElementById("d1_check");
+      const msg = document.getElementById("d1_msg");
+
+      btn.addEventListener("click", () => {
+        addTry(0);
+
+        const q1 = document.getElementById("d1_q1").checked;
+        const q2 = document.getElementById("d1_q2").checked;
+        const q3 = document.getElementById("d1_q3").checked;
+        const code = normalize(document.getElementById("d1_code").value);
+
+        const correctChecks = (q1 === true) && (q2 === false) && (q3 === true);
+
+        if (!correctChecks){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Ainda não.</b> Revê as frases. Só as verdadeiras devem ficar marcadas.</div>`;
+          setFeedback("err","❌ Há uma frase mal marcada (ou faltou uma).");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[0].topic + " · Pontos: " + doors[0].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[0];
+          return;
+        }
+
+        if (code !== "213"){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Código errado.</b> Primeiro o número de frases verdadeiras e depois os números das frases verdadeiras.</div>`;
+          setFeedback("err","❌ O código não está certo.");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[0].topic + " · Pontos: " + doors[0].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[0];
+          return;
+        }
+
+        msg.innerHTML = `<div class="msgbox ok"><b>✅ Certo!</b> Porta aberta! +${doors[0].points} ⭐</div>`;
+        setFeedback("ok","✔ Porta 1 concluída.");
+        missionTopicEl.textContent = doors[0].topic + " · Pontos: " + doors[0].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[0];
+        completeDoor(0);
+      });
+    }
+
+    function door2(){
+      missionContentEl.innerHTML = `
+        <div class="mini"><b>Instruções:</b> escolhe apenas as acções que ajudam a poupar água.</div>
+
+        <div class="field">
+          <label class="choice"><input type="checkbox" id="d2_a1" /> <div><b>1.</b> Fechar a torneira enquanto escovo os dentes</div></label>
+          <label class="choice"><input type="checkbox" id="d2_a2" /> <div><b>2.</b> Deixar a água a correr sem precisar</div></label>
+          <label class="choice"><input type="checkbox" id="d2_a3" /> <div><b>3.</b> Tomar um duche rápido</div></label>
+          <label class="choice"><input type="checkbox" id="d2_a4" /> <div><b>4.</b> Lavar o carro com mangueira sempre aberta</div></label>
+          <label class="choice"><input type="checkbox" id="d2_a5" /> <div><b>5.</b> Usar um balde para lavar o carro</div></label>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" id="d2_check">Confirmar</button>
+        </div>
+        <div id="d2_msg"></div>
+      `;
+
+      const btn = document.getElementById("d2_check");
+      const msg = document.getElementById("d2_msg");
+
+      btn.addEventListener("click", () => {
+        addTry(1);
+
+        const a1 = document.getElementById("d2_a1").checked;
+        const a2 = document.getElementById("d2_a2").checked;
+        const a3 = document.getElementById("d2_a3").checked;
+        const a4 = document.getElementById("d2_a4").checked;
+        const a5 = document.getElementById("d2_a5").checked;
+
+        const ok = (a1===true) && (a2===false) && (a3===true) && (a4===false) && (a5===true);
+
+        if (!ok){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Ainda não.</b> Tens alguma acção errada marcada ou esqueceste uma boa acção.</div>`;
+          setFeedback("err","❌ Tenta outra vez: escolhe apenas as acções que poupam água.");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[1].topic + " · Pontos: " + doors[1].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[1];
+          return;
+        }
+
+        msg.innerHTML = `<div class="msgbox ok"><b>✅ Certo!</b> Porta aberta! +${doors[1].points} ⭐</div>`;
+        setFeedback("ok","✔ Porta 2 concluída.");
+        missionTopicEl.textContent = doors[1].topic + " · Pontos: " + doors[1].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[1];
+        completeDoor(1);
+      });
+    }
+
+    function door3(){
+      missionContentEl.innerHTML = `
+        <div class="mini">
+          <b>Instruções:</b> escolhe a ordem certa do ciclo da água.
+          <br><span style="color:var(--muted)">Dica: evapora → forma nuvens → chove → entra no solo.</span>
+        </div>
+
+        <div class="field">
+          <label class="small">Passo 1</label>
+          <select id="d3_s1">
+            <option value="">Escolhe…</option>
+            <option>Evaporação</option>
+            <option>Condensação</option>
+            <option>Precipitação</option>
+            <option>Infiltração</option>
+          </select>
+
+          <label class="small">Passo 2</label>
+          <select id="d3_s2">
+            <option value="">Escolhe…</option>
+            <option>Evaporação</option>
+            <option>Condensação</option>
+            <option>Precipitação</option>
+            <option>Infiltração</option>
+          </select>
+
+          <label class="small">Passo 3</label>
+          <select id="d3_s3">
+            <option value="">Escolhe…</option>
+            <option>Evaporação</option>
+            <option>Condensação</option>
+            <option>Precipitação</option>
+            <option>Infiltração</option>
+          </select>
+
+          <label class="small">Passo 4</label>
+          <select id="d3_s4">
+            <option value="">Escolhe…</option>
+            <option>Evaporação</option>
+            <option>Condensação</option>
+            <option>Precipitação</option>
+            <option>Infiltração</option>
+          </select>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" id="d3_check">Abrir porta</button>
+        </div>
+        <div id="d3_msg"></div>
+      `;
+
+      const btn = document.getElementById("d3_check");
+      const msg = document.getElementById("d3_msg");
+
+      btn.addEventListener("click", () => {
+        addTry(2);
+
+        const order = [
+          document.getElementById("d3_s1").value,
+          document.getElementById("d3_s2").value,
+          document.getElementById("d3_s3").value,
+          document.getElementById("d3_s4").value
+        ];
+
+        if (order.some(v => !v)){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Falta escolher.</b> Escolhe as 4 etapas nas listas.</div>`;
+          setFeedback("err","❌ Escolhe as 4 etapas.");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[2].topic + " · Pontos: " + doors[2].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[2];
+          return;
+        }
+
+        const correct = order.join("|") === "Evaporação|Condensação|Precipitação|Infiltração";
+        if (!correct){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Ainda não.</b> Pensa no que acontece primeiro e a seguir.</div>`;
+          setFeedback("err","❌ A ordem não está certa.");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[2].topic + " · Pontos: " + doors[2].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[2];
+          return;
+        }
+
+        msg.innerHTML = `<div class="msgbox ok"><b>✅ Certo!</b> Porta aberta! +${doors[2].points} ⭐</div>`;
+        setFeedback("ok","✔ Porta 3 concluída.");
+        missionTopicEl.textContent = doors[2].topic + " · Pontos: " + doors[2].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[2];
+        completeDoor(2);
+      });
+    }
+
+    function door4(){
+      missionContentEl.innerHTML = `
+        <div class="mini">
+          <b>Instruções:</b> as letras estão baralhadas. Escreve a palavra certa (sem acentos).
+        </div>
+
+        <div class="msgbox warn" style="font-size:1.05rem;">
+          <b>R T A M P O N I T E</b>
+        </div>
+
+        <div class="field">
+          <label class="small" for="d4_word">Palavra secreta</label>
+          <div class="row">
+            <input id="d4_word" type="text" placeholder="Escreve aqui…" />
+            <button class="btn" id="d4_check">Desbloquear</button>
+          </div>
+          <div id="d4_msg"></div>
+        </div>
+      `;
+
+      const btn = document.getElementById("d4_check");
+      const msg = document.getElementById("d4_msg");
+
+      btn.addEventListener("click", () => {
+        addTry(3);
+
+        const w = normalize(document.getElementById("d4_word").value);
+
+        if (w !== "IMPORTANTE"){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Ainda não.</b> Usa as letras para formar uma palavra que diz que a água é…</div>`;
+          setFeedback("err","❌ Palavra errada. Tenta outra vez.");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[3].topic + " · Pontos: " + doors[3].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[3];
+          return;
+        }
+
+        msg.innerHTML = `<div class="msgbox ok"><b>✅ Certo!</b> Porta aberta! +${doors[3].points} ⭐</div>`;
+        setFeedback("ok","✔ Porta 4 concluída.");
+        missionTopicEl.textContent = doors[3].topic + " · Pontos: " + doors[3].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[3];
+        completeDoor(3);
+      });
+    }
+
+    function door5(){
+      missionContentEl.innerHTML = `
+        <div class="mini">
+          <b>Desafio:</b> Qual destas opções gasta menos água?
+          <br>Calcula: <b>litros = minutos × litros por minuto</b>.
+        </div>
+
+        <div class="msgbox">
+          <div><b>A</b> · Duche de 5 minutos (6 L/min)</div>
+          <div><b>B</b> · Banho de 20 minutos (1,5 L/min)</div>
+          <div><b>C</b> · Torneira a correr 3 minutos (3 L/min)</div>
+          <div class="mini" style="margin-top:6px;">Escolhe a opção com menor consumo total (em litros).</div>
+        </div>
+
+        <div class="field">
+          <label class="small">Escolha</label>
+          <select id="d5_pick">
+            <option value="">Escolhe…</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+          </select>
+          <div class="row">
+            <button class="btn" id="d5_check">Confirmar</button>
+          </div>
+          <div id="d5_msg"></div>
+        </div>
+      `;
+
+      const btn = document.getElementById("d5_check");
+      const msg = document.getElementById("d5_msg");
+
+      btn.addEventListener("click", () => {
+        addTry(4);
+        const pick = document.getElementById("d5_pick").value;
+
+        if (!pick){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Falta escolher.</b> Selecciona A, B ou C.</div>`;
+          setFeedback("err","❌ Escolhe uma opção.");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[4].topic + " · Pontos: " + doors[4].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[4];
+          return;
+        }
+
+        const correct = (pick === "C");
+        if (!correct){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Ainda não.</b> Faz as contas e escolhe o menor total de litros.</div>`;
+          setFeedback("err","❌ Não é a opção com menor consumo.");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[4].topic + " · Pontos: " + doors[4].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[4];
+          return;
+        }
+
+        msg.innerHTML = `<div class="msgbox ok"><b>✅ Certo!</b> A opção C gasta 9 L. +${doors[4].points} ⭐</div>`;
+        setFeedback("ok","✔ Porta 5 concluída.");
+        missionTopicEl.textContent = doors[4].topic + " · Pontos: " + doors[4].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[4];
+        completeDoor(4);
+      });
+    }
+
+    function door6(){
+      missionContentEl.innerHTML = `
+        <div class="mini">
+          <b>Situação:</b> Vês uma torneira a pingar muito na casa de banho da escola.
+          O que deves fazer?
+        </div>
+
+        <div class="field">
+          <label class="choice"><input type="radio" name="d6" value="A" /> <div><b>A.</b> Ignorar, porque “não é comigo”.</div></label>
+          <label class="choice"><input type="radio" name="d6" value="B" /> <div><b>B.</b> Avisar um adulto/professor e fechar a torneira (se for seguro).</div></label>
+          <label class="choice"><input type="radio" name="d6" value="C" /> <div><b>C.</b> Deixar a água correr para “não fazer barulho”.</div></label>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <button class="btn" id="d6_check">Confirmar</button>
+        </div>
+        <div id="d6_msg"></div>
+      `;
+
+      const btn = document.getElementById("d6_check");
+      const msg = document.getElementById("d6_msg");
+
+      btn.addEventListener("click", () => {
+        addTry(5);
+        const picked = document.querySelector('input[name="d6"]:checked')?.value || "";
+
+        if (!picked){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Falta escolher.</b> Selecciona A, B ou C.</div>`;
+          setFeedback("err","❌ Escolhe uma opção.");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[5].topic + " · Pontos: " + doors[5].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[5];
+          return;
+        }
+
+        if (picked !== "B"){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Ainda não.</b> A melhor atitude é reduzir o desperdício e avisar um adulto.</div>`;
+          setFeedback("err","❌ Tenta outra vez: pensa na opção mais responsável.");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[5].topic + " · Pontos: " + doors[5].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[5];
+          return;
+        }
+
+        msg.innerHTML = `<div class="msgbox ok"><b>✅ Certo!</b> Excelente atitude. +${doors[5].points} ⭐</div>`;
+        setFeedback("ok","✔ Porta 6 concluída.");
+        missionTopicEl.textContent = doors[5].topic + " · Pontos: " + doors[5].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[5];
+        completeDoor(5);
+      });
+    }
+
+    function door7(){
+      missionContentEl.innerHTML = `
+        <div class="mini"><b>Desafio:</b> Anagrama. Escreve a expressão certa (sem acentos).</div>
+
+        <div class="msgbox warn" style="font-size:1.02rem;">
+          <b>O T A V A L P &nbsp; A U G A</b>
+        </div>
+
+        <div class="field">
+          <label class="small" for="d7_word">Escreve aqui</label>
+          <div class="row">
+            <input id="d7_word" type="text" placeholder="Ex: AGUA POTAVEL" />
+            <button class="btn" id="d7_check">Confirmar</button>
+          </div>
+          <div id="d7_msg"></div>
+        </div>
+      `;
+
+      const btn = document.getElementById("d7_check");
+      const msg = document.getElementById("d7_msg");
+
+      btn.addEventListener("click", () => {
+        addTry(6);
+        const w = normalize(document.getElementById("d7_word").value).replace(/\s+/g, " ");
+        if (w !== "AGUA POTAVEL"){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Ainda não.</b> Usa as letras para formar uma expressão sobre água segura para beber.</div>`;
+          setFeedback("err","❌ Não está certo. Pensa: água que podemos beber.");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[6].topic + " · Pontos: " + doors[6].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[6];
+          return;
+        }
+
+        msg.innerHTML = `<div class="msgbox ok"><b>✅ Certo!</b> Água potável! +${doors[6].points} ⭐</div>`;
+        setFeedback("ok","✔ Porta 7 concluída.");
+        missionTopicEl.textContent = doors[6].topic + " · Pontos: " + doors[6].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[6];
+        completeDoor(6);
+      });
+    }
+
+    function door8(){
+      missionContentEl.innerHTML = `
+        <div class="mini">
+          <b>Desafio final:</b> escreve <b>3 boas práticas</b> para poupar água.
+          <br><span style="color:var(--muted)">Exemplos: fechar torneira, duche curto, reparar fugas, reutilizar água…</span>
+        </div>
+
+        <div class="field">
+          <label class="small" for="d8_text">Escreve 3 práticas (separadas por vírgulas ou linhas)</label>
+          <input id="d8_text" type="text" placeholder="Ex: fechar torneira, duche curto, reparar fugas" />
+          <div class="row">
+            <button class="btn" id="d8_check">Concluir</button>
+          </div>
+          <div id="d8_msg"></div>
+        </div>
+      `;
+
+      const btn = document.getElementById("d8_check");
+      const msg = document.getElementById("d8_msg");
+
+      btn.addEventListener("click", () => {
+        addTry(7);
+
+        const raw = (document.getElementById("d8_text").value || "").trim();
+        const items = raw
+          .split(/[\n,;]/)
+          .map(s => s.trim())
+          .filter(Boolean);
+
+        if (items.length < 3){
+          msg.innerHTML = `<div class="msgbox err"><b>❌ Falta um pouco.</b> Escreve pelo menos 3 boas práticas.</div>`;
+          setFeedback("err","❌ Escreve 3 práticas (mínimo).");
+          playSound(soundWrong);
+          missionTopicEl.textContent = doors[7].topic + " · Pontos: " + doors[7].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[7];
+          return;
+        }
+
+        msg.innerHTML = `<div class="msgbox ok"><b>✅ Excelente!</b> Obrigado por protegeres a água. +${doors[7].points} ⭐</div>`;
+        setFeedback("ok","✔ Porta 8 concluída.");
+        missionTopicEl.textContent = doors[7].topic + " · Pontos: " + doors[7].points + " ⭐ · Tentativas nesta porta: " + state.triesPerDoor[7];
+        completeDoor(7);
+      });
+    }
+
+    function resetGame(){
+      popupFinalEl.classList.remove("visible");
+      popupTimeUpEl.classList.remove("visible");
+      teacherBox.style.display = "none";
+
+      state.unlockedIndex = 0;
+      state.currentIndex = null;
+      state.robotDoorIndex = 0;
+
+      state.score = 0;
+      state.completed = Array(TOTAL_DOORS).fill(false);
+
+      state.triesTotal = 0;
+      state.triesPerDoor = Array(TOTAL_DOORS).fill(0);
+
+      state.hintsUsed = 0;
+
+      state.timeLeftSec = state.timeTotalSec;
+      state.timeUp = false;
+
+      missionTitleEl.textContent = "Escolhe uma porta desbloqueada";
+      missionTopicEl.textContent = "Começa na Porta 1.";
+      missionSpeechEl.innerHTML = `Olá! Eu sou o ÁguaBot 🤖.<br>Vamos salvar a fonte da escola! 💧`;
+      missionContentEl.innerHTML = `<div class="mini">Aqui aparece o desafio da porta escolhida.</div>`;
+      currentDoorLabelEl.textContent = "—";
+      setFeedback("info","");
+
+      updateProgressUI();
+      renderDoors();
+      startTimer();
+    }
+
+    /* Eventos */
+    btnPrevDoor.addEventListener("click", () => moveRobot(-1));
+    btnNextDoor.addEventListener("click", () => moveRobot(1));
+
+    btnMute.addEventListener("click", () => {
+      isMuted = !isMuted;
+      btnMute.textContent = isMuted ? "🔇 Sem som" : "🔊 Som";
+    });
+
+    btnRestart.addEventListener("click", resetGame);
+
+    btnHint.addEventListener("click", () => {
+      if (state.timeUp) return;
+      const idx = (state.currentIndex ?? 0);
+      state.hintsUsed += 1;
+      const extra = state.hintsUsed > 1 ? ` (Já pediste ${state.hintsUsed} pistas.)` : "";
+      setFeedback("info", "💡 " + (HINTS[idx] || HINTS[0]) + extra);
+    });
+
+    btnFinalClose.addEventListener("click", () => popupFinalEl.classList.remove("visible"));
+    btnTeacher.addEventListener("click", () => {
+      teacherBox.style.display = (teacherBox.style.display === "none") ? "block" : "none";
+    });
+
+    btnTimeUpRestart.addEventListener("click", resetGame);
+    btnTimeUpClose.addEventListener("click", () => popupTimeUpEl.classList.remove("visible"));
+
+    /* Iniciar */
+    resetGame();
+    selectDoor(0);
+
+  });
+  </script>
+</body>
+</html>
